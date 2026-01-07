@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  LECTURER
+  STUDENT
+}
+
+enum FileType {
+  PDF
+  VIDEO
+  IMAGE
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String
+  name         String?
+  role         Role     @default(STUDENT)
+  
+  studentClass String?
+  department   String?
+  course       String?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  materials Material[]
+  comments  Comment[]
+  bookmarks Bookmark[] // New relation
+}
+
+model Material {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  content     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  lecturerId String
+  lecturer   User           @relation(fields: [lecturerId], references: [id])
+  files      MaterialFile[]
+  comments   Comment[]
+  bookmarks  Bookmark[] // New relation
+}
+
+model MaterialFile {
+  id         String   @id @default(uuid())
+  url        String
+  publicId   String?
+  type       FileType
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id])
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+}
+
+model Bookmark {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId]) // Prevent duplicate bookmarks per user
+}
